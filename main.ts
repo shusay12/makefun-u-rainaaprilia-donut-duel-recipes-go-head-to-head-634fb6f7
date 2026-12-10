@@ -7,6 +7,36 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 
+// The competition gate (see kit RULES.txt): /output/entry.txt must be
+// UTF-8 text of 1–1000 characters and not only whitespace. Anything
+// outside that range is invalid and takes no place, so refuse to write
+// it rather than submitting a doomed entry.
+const GATE_MIN_CHARS = 1;
+const GATE_MAX_CHARS = 1000;
+
+function validateEntry(text: string): void {
+  if (text.length < GATE_MIN_CHARS || text.length > GATE_MAX_CHARS) {
+    throw new Error(
+      `Entry is ${text.length} characters; the gate requires ${GATE_MIN_CHARS}–${GATE_MAX_CHARS}.`,
+    );
+  }
+  if (text.trim().length === 0) {
+    throw new Error("Entry is only whitespace; the gate requires real text.");
+  }
+  // The gate counts characters, so the text must round-trip as UTF-8.
+  const roundTrip = Buffer.from(text, "utf8").toString("utf8");
+  if (roundTrip !== text) {
+    throw new Error("Entry is not valid UTF-8 text.");
+  }
+}
+
+function writeEntry(text: string, outputPath: string): void {
+  validateEntry(text);
+  mkdirSync(dirname(outputPath), { recursive: true });
+  writeFileSync(outputPath, text, "utf8");
+  console.log(`Wrote ${text.length} characters to ${outputPath}`);
+}
+
 const RECIPE = `Brown-Butter Brioche Donuts with Maple-Brown Sugar Glaze
 
 Makes 12 ring donuts.
@@ -24,6 +54,4 @@ Glaze: 150g icing sugar, 40ml maple syrup, 30ml warm milk, 1/2 tsp flaky salt.
 `;
 
 const outputPath = process.env.OUTPUT_PATH ?? "/output/entry.txt";
-mkdirSync(dirname(outputPath), { recursive: true });
-writeFileSync(outputPath, RECIPE, "utf8");
-console.log(`Wrote ${RECIPE.length} characters to ${outputPath}`);
+writeEntry(RECIPE, outputPath);
